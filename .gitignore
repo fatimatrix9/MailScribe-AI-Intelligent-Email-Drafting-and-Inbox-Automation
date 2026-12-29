@@ -1,0 +1,10 @@
+.DS_Store
+
+# Keep local credential exports and environment files private
+.env
+.env.*
+!.env.example
+credentials.json
+credentials-export*.json
+*.pem
+*.key

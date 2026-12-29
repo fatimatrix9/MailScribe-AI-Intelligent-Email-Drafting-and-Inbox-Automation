@@ -1,0 +1,209 @@
+{
+  "name": "Gmail Draft Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "readStatus": "unread"
+        },
+        "options": {}
+      },
+      "id": "ef847a17-c000-4774-b2d0-4e74d09f144c",
+      "name": "New Unread Email",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        80,
+        192
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "napbVWSMMcbs6jPx",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "emailSubject",
+              "value": "={{ $('New Unread Email').item.json.subject }}",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "emailFrom",
+              "value": "={{ $('New Unread Email').item.json.from.text }}",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "emailBody",
+              "value": "={{ $('New Unread Email').item.json.text || $('New Unread Email').item.json.html }}",
+              "type": "string"
+            },
+            {
+              "id": "id-4",
+              "name": "emailId",
+              "value": "={{ $('New Unread Email').item.json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "id-5",
+              "name": "threadId",
+              "value": "={{ $('New Unread Email').item.json.threadId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fc90fe92-73c1-4084-a141-203f7fe92e83",
+      "name": "Workflow Configuration",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        416,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Generate a draft response to the following email.\n\nFrom: {{ $('Workflow Configuration').item.json.emailFrom }}\nSubject: {{ $('Workflow Configuration').item.json.emailSubject }}\nBody: {{ $('Workflow Configuration').item.json.emailBody }}\n\nInstructions:\n- Respond in plain text format only\n- Use a modern and approachable tone\n- If the email is informal or casual, respond in a friendly and casual manner\n- If the email is formal or professional, use polite and professional language\n- Keep the response concise and address the main points\n- Do not use markdown, HTML, or any formatting\n\nExamples:\nCasual: \"Hey [Name], Thanks for the amazing offer – I'd love to collaborate with you!\"\nProfessional: \"Dear [Name], Thank you for your message. I look forward to discussing the opportunity further.\"",
+        "options": {
+          "systemMessage": "You are an AI assistant replying to incoming emails in AIworkflow's inbox. Your goal is to generate concise, professional, and friendly responses. Your responses should always be in plain text format and should have a modern and approachable tone. If the email is informal, keep the response friendly and casual; if the email is formal, use polite and professional language. Analyze the tone of the incoming email and match it appropriately.End the response with: 'Best regards, AI Workflow Team.'"
+        }
+      },
+      "id": "3219e5b4-8991-4569-8a7a-4b31cfcbeb81",
+      "name": "Generate Draft Response",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        752,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "id": "dceb0f6f-b716-49e6-8477-79c9ab851632",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        640,
+        432
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "9yqaCPVCCye5gZAY",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "=Re: {{ $('Workflow Configuration').item.json.emailSubject }}",
+        "message": "={{ $('Generate Draft Response').item.json.output }}",
+        "options": {
+          "threadId": "={{ $('Workflow Configuration').item.json.threadId }}",
+          "sendTo": "={{ $('Workflow Configuration').item.json.emailFrom }}"
+        }
+      },
+      "id": "bd00301e-ec67-4986-bdf1-a3173bca97fb",
+      "name": "Create Draft",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1232,
+        192
+      ],
+      "webhookId": "5739a523-e58a-4b1a-b966-e10bc0c28ccd",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "napbVWSMMcbs6jPx",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "New Unread Email": {
+      "main": [
+        [
+          {
+            "node": "Workflow Configuration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow Configuration": {
+      "main": [
+        [
+          {
+            "node": "Generate Draft Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Generate Draft Response",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Draft Response": {
+      "main": [
+        [
+          {
+            "node": "Create Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "eaa003d6-bf96-487d-a4fd-95671a3baa19",
+  "meta": {
+    "instanceId": "ffa145c62b9e158e70ff197eaf10f7f54c0461f83a4b47c318dcab522c8ebcec"
+  },
+  "id": "HuObHTAyO5LrzlZ9n-tZ0",
+  "tags": []
+}
